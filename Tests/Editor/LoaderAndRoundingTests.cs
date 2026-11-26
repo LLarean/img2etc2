@@ -1,8 +1,10 @@
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using LLarean.IMG2ETC2;
 
 namespace LLarean.IMG2ETC2.Tests
@@ -72,6 +74,30 @@ namespace LLarean.IMG2ETC2.Tests
             Assert.AreEqual(4, texture.width, "3x3 Down must become 4x4, not 0x0");
             Assert.AreEqual(4, texture.height);
             UnityEngine.Object.DestroyImmediate(texture);
+        }
+
+        [Test]
+        public void ResizeImages_CorruptFile_ScanSkipsItAndBatchContinues()
+        {
+            var badPath = _testDirAbs + "/bad.png";
+            var badBytes = new byte[] { 1, 2, 3, 4, 5 };
+            File.WriteAllBytes(badPath, badBytes);
+            CreateJpg(_testDirAbs + "/good.jpg", 30, 30);
+
+            // AssetDatabase.Refresh logs an import error for the corrupt file;
+            // our loader also warns when skipping it. Both are expected.
+            LogAssert.Expect(LogType.Error, new Regex("Could not create asset"));
+            LogAssert.Expect(LogType.Warning, new Regex("Skipped"));
+            AssetDatabase.Refresh();
+
+            var models = new ImageLoader().LoadImages(_testDirAbs, false, RoundingMode.Up);
+            new ImageProcessor().ResizeImages(models, RoundingMode.Up);
+            AssetDatabase.Refresh();
+
+            Assert.AreEqual(1, models.Count, "corrupt file must be excluded from the batch");
+            Assert.IsTrue(File.ReadAllBytes(badPath).SequenceEqual(badBytes),
+                "corrupt file must stay byte-identical");
+            Assert.IsTrue(File.Exists(_testDirAbs + "/good.png"), "good file must still be converted");
         }
 
         private static void CreateJpg(string path, int width, int height)

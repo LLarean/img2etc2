@@ -30,11 +30,22 @@ namespace LLarean.IMG2ETC2
                         }
                         else
                         {
-                            ResizeImage(model, roundingMode);
+                            try
+                            {
+                                ResizeImage(model, roundingMode);
+                            }
+                            catch (Exception e)
+                            {
+                                Debug.LogError($"[IMG2ETC2] Failed to process '{model.FilePath}': {e.Message}");
+                            }
                         }
                     }
 
-                    GUIUtils.UpdateResizeProgress(i, imageModels.Count, model.FilePath);
+                    if (GUIUtils.UpdateResizeProgress(i, imageModels.Count, model.FilePath))
+                    {
+                        Debug.LogWarning("[IMG2ETC2] Resize cancelled by the user.");
+                        break;
+                    }
                 }
             }
             finally

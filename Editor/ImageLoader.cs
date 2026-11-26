@@ -1,11 +1,13 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using UnityEngine;
 
 namespace LLarean.IMG2ETC2
 {
     public class ImageLoader
     {
-        private static readonly HashSet<string> SupportedExtensions = new(System.StringComparer.OrdinalIgnoreCase)
+        private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".png", ".jpg", ".jpeg",
         };
@@ -18,8 +20,16 @@ namespace LLarean.IMG2ETC2
             foreach (var filePath in Directory.GetFiles(folderPath, "*.*", searchOption))
             {
                 var normalizedPath = filePath.Replace("\\", "/");
-                if (IsSupportedExtension(normalizedPath))
+                if (!IsSupportedExtension(normalizedPath)) continue;
+
+                try
+                {
                     imageModels.Add(ImageUtils.GetModel(normalizedPath, roundingMode));
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[IMG2ETC2] Skipped '{normalizedPath}': {e.Message}");
+                }
             }
 
             return imageModels;

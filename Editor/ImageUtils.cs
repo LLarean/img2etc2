@@ -59,7 +59,11 @@ namespace LLarean.IMG2ETC2
         internal static Texture2D LoadTexture(string path)
         {
             var texture = new Texture2D(2, 2);
-            texture.LoadImage(File.ReadAllBytes(path));
+            if (!texture.LoadImage(File.ReadAllBytes(path)))
+            {
+                UnityEngine.Object.DestroyImmediate(texture);
+                throw new InvalidDataException($"cannot decode image '{path}'");
+            }
             return texture;
         }
 

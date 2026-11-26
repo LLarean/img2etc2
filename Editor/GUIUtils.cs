@@ -20,11 +20,12 @@ namespace LLarean.IMG2ETC2
             );
         }
 
-        public static void UpdateResizeProgress(int imageIndex, int listCount, string windowTitle)
+        /// <summary>Shows batch progress; returns true when the user pressed Cancel.</summary>
+        public static bool UpdateResizeProgress(int imageIndex, int listCount, string filePath)
         {
-            var info = $"Progress: {imageIndex}/{listCount}";
-            var progress = imageIndex / (float)listCount;
-            EditorUtility.DisplayProgressBar(windowTitle, info, progress);
+            var info = $"{imageIndex + 1}/{listCount}  {filePath}";
+            return EditorUtility.DisplayCancelableProgressBar(GlobalStrings.UtilityName, info,
+                (imageIndex + 1) / (float)listCount);
         }
 
         public static void ClearProgress() => EditorUtility.ClearProgressBar();
