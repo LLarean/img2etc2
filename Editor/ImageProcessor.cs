@@ -11,6 +11,8 @@ namespace LLarean.IMG2ETC2
         public void ResizeImages(List<ImageModel> imageModels, RoundingMode roundingMode)
         {
             var conflictingOutputs = FindConflictingOutputs(imageModels);
+            var dataLossSkips = FindDataLossSkips(imageModels);
+            var profileWarnings = FindProfileWarnings(imageModels);
 
             // Batch all asset operations: intermediate states (a .png path holding
             // old bytes, a moved .meta) must not be picked up by an auto-refresh.
@@ -21,25 +23,7 @@ namespace LLarean.IMG2ETC2
                 {
                     var model = imageModels[i];
                     if (model.ResolutionStatus == ResolutionStatus.Wrong)
-                    {
-                        var outputPath = Path.ChangeExtension(model.FilePath, ".png");
-                        if (conflictingOutputs.Contains(outputPath))
-                        {
-                            Debug.LogWarning($"[IMG2ETC2] Skipped {model.FilePath}: destination '{outputPath}' " +
-                                             "already exists or is claimed by another file in this batch.");
-                        }
-                        else
-                        {
-                            try
-                            {
-                                ResizeImage(model, roundingMode);
-                            }
-                            catch (Exception e)
-                            {
-                                Debug.LogError($"[IMG2ETC2] Failed to process '{model.FilePath}': {e.Message}");
-                            }
-                        }
-                    }
+                        ProcessModel(model, roundingMode, conflictingOutputs, dataLossSkips, profileWarnings);
 
                     if (GUIUtils.UpdateResizeProgress(i, imageModels.Count, model.FilePath))
                     {
@@ -53,6 +37,64 @@ namespace LLarean.IMG2ETC2
                 AssetDatabase.StopAssetEditing();
                 GUIUtils.ClearProgress();
             }
+        }
+
+        private void ProcessModel(ImageModel model, RoundingMode roundingMode,
+                                  HashSet<string> conflictingOutputs,
+                                  Dictionary<string, string> dataLossSkips,
+                                  Dictionary<string, string> profileWarnings)
+        {
+            if (dataLossSkips.TryGetValue(model.FilePath, out var dataLossReason))
+            {
+                Debug.LogWarning($"[IMG2ETC2] Skipped {model.FilePath}: {dataLossReason}.");
+                return;
+            }
+
+            var outputPath = Path.ChangeExtension(model.FilePath, ".png");
+            if (conflictingOutputs.Contains(outputPath))
+            {
+                Debug.LogWarning($"[IMG2ETC2] Skipped {model.FilePath}: destination '{outputPath}' " +
+                                 "already exists or is claimed by another file in this batch.");
+                return;
+            }
+
+            if (profileWarnings.TryGetValue(model.FilePath, out var profileNote))
+                Debug.LogWarning($"[IMG2ETC2] {model.FilePath}: {profileNote}.");
+
+            try
+            {
+                ResizeImage(model, roundingMode);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[IMG2ETC2] Failed to process '{model.FilePath}': {e.Message}");
+            }
+        }
+
+        /// <summary>16-bit PNGs would be silently decoded to 8-bit — skip them instead of losing tone data.</summary>
+        private static Dictionary<string, string> FindDataLossSkips(List<ImageModel> imageModels)
+        {
+            var skips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var model in imageModels)
+            {
+                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
+                if (ImageUtils.Is16BitPng(model.FilePath))
+                    skips[model.FilePath] = "16-bit PNG would be converted to 8-bit, losing tone data";
+            }
+            return skips;
+        }
+
+        /// <summary>Re-encoding drops embedded ICC color profiles; warn so the loss is a conscious trade-off.</summary>
+        private static Dictionary<string, string> FindProfileWarnings(List<ImageModel> imageModels)
+        {
+            var warnings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var model in imageModels)
+            {
+                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
+                if (ImageUtils.HasEmbeddedColorProfile(model.FilePath))
+                    warnings[model.FilePath] = "embedded color profile will not be preserved in the re-encoded file";
+            }
+            return warnings;
         }
 
         /// <summary>
