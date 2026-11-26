@@ -194,17 +194,11 @@ namespace LLarean.IMG2ETC2
             }
         }
 
-        /// <summary>Absolute disk path → "Assets/..." project path, or null when outside the project.</summary>
-        private static string ToAssetsRelativePath(string absolutePath)
-        {
-            var dataPath = Application.dataPath.Replace('\\', '/');
-            var normalized = absolutePath.Replace('\\', '/');
-
-            if (!normalized.StartsWith(dataPath + "/", StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            return "Assets" + normalized.Substring(dataPath.Length);
-        }
+        /// <summary>
+        /// Absolute disk path → "Assets/..." project path, or null when outside the project.
+        /// </summary>
+        private static string ToAssetsRelativePath(string absolutePath) =>
+            ProjectPath.ToAssetsRelative(absolutePath);
 
         private void UpdateModel(ImageModel model, int newWidth, int newHeight)
         {
