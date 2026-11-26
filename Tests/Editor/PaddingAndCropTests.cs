@@ -47,6 +47,12 @@ namespace LLarean.IMG2ETC2.Tests
             var result = LoadPixels(path);
             Assert.AreEqual(32 * 32, result.Length, "30x30 must be padded to 32x32");
 
+            // §2.6: the asset database must see the new size after the run,
+            // not the stale resolution from before the reimport.
+            var imported = AssetDatabase.LoadAssetAtPath<Texture2D>(ToRel(path));
+            Assert.AreEqual(32, imported.width, "imported texture width must be refreshed");
+            Assert.AreEqual(32, imported.height, "imported texture height must be refreshed");
+
             for (int y = 0; y < 32; y++)
             {
                 for (int x = 0; x < 32; x++)
