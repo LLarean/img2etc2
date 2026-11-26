@@ -79,11 +79,33 @@ namespace LLarean.IMG2ETC2
             var newHeight = ImageUtils.RoundToMultipleOfFour(original.height, roundingMode);
             var resized = new Texture2D(newWidth, newHeight, TextureFormat.ARGB32, false);
 
+            if (roundingMode == RoundingMode.Down)
+                WarnIfSpritesCropped(model.FilePath, newWidth, newHeight);
+
             ImageUtils.ResizeTexture(original, resized);
             var converted = SaveAsPng(model, resized);
             if (converted)
                 UpdateModel(model, newWidth, newHeight);
             DestroyTextures(original, resized);
+        }
+
+        /// <summary>
+        /// Down mode crops the image; sprites whose rects fall outside the new bounds
+        /// would be silently cut, so list them in the console.
+        /// </summary>
+        private static void WarnIfSpritesCropped(string filePath, int newWidth, int newHeight)
+        {
+            var rel = ToAssetsRelativePath(filePath);
+            if (rel == null) return;
+            if (AssetImporter.GetAtPath(rel) is not TextureImporter importer) return;
+            if (importer.spriteImportMode != SpriteImportMode.Multiple) return;
+
+            foreach (var sprite in importer.spritesheet)
+            {
+                if (sprite.rect.xMax > newWidth || sprite.rect.yMax > newHeight)
+                    Debug.LogWarning($"[IMG2ETC2] Sprite '{sprite.name}' in '{rel}' extends beyond the " +
+                                     $"cropped size ({newWidth}x{newHeight}) and will be cut off.");
+            }
         }
 
         /// <summary>Writes the resized texture; returns false when the file could not be saved.</summary>

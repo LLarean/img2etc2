@@ -1,4 +1,5 @@
 using UnityEngine;
+using System;
 using System.IO;
 
 namespace LLarean.IMG2ETC2
@@ -14,7 +15,7 @@ namespace LLarean.IMG2ETC2
             var targetHeight = RoundToMultipleOfFour(texture.height, roundingMode);
             var target = FormatResolution(targetWidth, targetHeight);
 
-            Object.DestroyImmediate(texture);
+            UnityEngine.Object.DestroyImmediate(texture);
 
             return new ImageModel
             {
@@ -33,15 +34,24 @@ namespace LLarean.IMG2ETC2
             _                 => value,
         };
 
+        /// <summary>
+        /// Copies the source into the target without resampling. Pixels keep their exact
+        /// values and positions; when the target is larger (Up) the remaining border is
+        /// transparent, when smaller (Down) the overflow is cropped. Anchor is the bottom
+        /// left corner, so sprite rects and pivots stay valid.
+        /// </summary>
         public static void ResizeTexture(Texture2D source, Texture2D target)
         {
-            var rt = RenderTexture.GetTemporary(target.width, target.height, 0, RenderTextureFormat.ARGB32);
-            RenderTexture.active = rt;
-            Graphics.Blit(source, rt);
-            target.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            var sourcePixels = source.GetPixels32();
+            var targetPixels = new Color32[target.width * target.height];
+
+            var copyWidth = Math.Min(source.width, target.width);
+            var copyHeight = Math.Min(source.height, target.height);
+            for (int y = 0; y < copyHeight; y++)
+                Array.Copy(sourcePixels, y * source.width, targetPixels, y * target.width, copyWidth);
+
+            target.SetPixels32(targetPixels);
             target.Apply();
-            RenderTexture.ReleaseTemporary(rt);
-            RenderTexture.active = null;
         }
 
         internal static Texture2D LoadTexture(string path)
