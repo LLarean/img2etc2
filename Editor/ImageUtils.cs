@@ -30,7 +30,9 @@ namespace LLarean.IMG2ETC2
         public static int RoundToMultipleOfFour(int value, RoundingMode mode) => mode switch
         {
             RoundingMode.Up   => (value + 3) / 4 * 4,
-            RoundingMode.Down => value / 4 * 4,
+            // ETC2 blocks are 4x4, so the smallest valid dimension is 4 —
+            // rounding a 1-3 px side down would produce a zero-size texture.
+            RoundingMode.Down => Math.Max(4, value / 4 * 4),
             _                 => value,
         };
 

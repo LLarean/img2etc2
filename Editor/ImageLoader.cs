@@ -5,6 +5,11 @@ namespace LLarean.IMG2ETC2
 {
     public class ImageLoader
     {
+        private static readonly HashSet<string> SupportedExtensions = new(System.StringComparer.OrdinalIgnoreCase)
+        {
+            ".png", ".jpg", ".jpeg",
+        };
+
         public List<ImageModel> LoadImages(string folderPath, bool includeSubfolders, RoundingMode roundingMode)
         {
             var imageModels = new List<ImageModel>();
@@ -20,7 +25,7 @@ namespace LLarean.IMG2ETC2
             return imageModels;
         }
 
-        private bool IsSupportedExtension(string path) =>
-            path.EndsWith(".png") || path.EndsWith(".jpg") || path.EndsWith(".jpeg");
+        private static bool IsSupportedExtension(string path) =>
+            SupportedExtensions.Contains(Path.GetExtension(path));
     }
 }
