@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
 
@@ -25,4 +24,3 @@ namespace LLarean.IMG2ETC2
             path.EndsWith(".png") || path.EndsWith(".jpg") || path.EndsWith(".jpeg");
     }
 }
-#endif

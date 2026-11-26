@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
@@ -113,4 +112,3 @@ namespace LLarean.IMG2ETC2
         private void LoadImages() => _imageModels = _imageLoader.LoadImages(_folderPath, _includeSubfolders, _roundingMode);
     }
 }
-#endif

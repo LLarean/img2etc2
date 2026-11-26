@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 
@@ -49,4 +48,3 @@ namespace LLarean.IMG2ETC2
         }
     }
 }
-#endif
