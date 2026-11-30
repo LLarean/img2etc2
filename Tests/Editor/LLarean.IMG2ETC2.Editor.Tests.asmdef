@@ -4,6 +4,9 @@
 	"references": [
 		"LLarean.IMG2ETC2.Editor"
 	],
+	"optionalUnityReferences": [
+		"TestAssemblies"
+	],
 	"includePlatforms": [
 		"Editor"
 	]

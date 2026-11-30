@@ -48,5 +48,15 @@ namespace LLarean.IMG2ETC2.Tests
             Assert.IsNull(ProjectPath.ToAssetsRelative("C:/Some/Other/Folder"));
             Assert.IsNull(ProjectPath.ToAssetsRelative(null));
         }
+
+        [Test]
+        public void AssetsRelative_RejectsTraversalAndNormalizesInsidePaths()
+        {
+            var outside = Application.dataPath + "/../Outside";
+            Assert.IsFalse(ProjectPath.IsInsideProject(outside));
+            Assert.IsNull(ProjectPath.ToAssetsRelative(outside));
+            Assert.AreEqual("Assets/Retained.png",
+                ProjectPath.ToAssetsRelative("Assets/Subfolder/../Retained.png"));
+        }
     }
 }

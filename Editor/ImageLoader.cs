@@ -15,12 +15,19 @@ namespace LLarean.IMG2ETC2
         public List<ImageModel> LoadImages(string folderPath, bool includeSubfolders, RoundingMode roundingMode)
         {
             var imageModels = new List<ImageModel>();
-            var searchOption = includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+            folderPath = ProjectPath.NormalizeInsideProject(folderPath);
+            if (folderPath == null || !Directory.Exists(folderPath))
+                return imageModels;
 
-            foreach (var filePath in Directory.GetFiles(folderPath, "*.*", searchOption))
+            var options = new EnumerationOptions
             {
-                var normalizedPath = filePath.Replace("\\", "/");
-                if (!IsSupportedExtension(normalizedPath)) continue;
+                RecurseSubdirectories = includeSubfolders,
+                AttributesToSkip = FileAttributes.ReparsePoint
+            };
+            foreach (var filePath in Directory.EnumerateFiles(folderPath, "*", options))
+            {
+                var normalizedPath = ProjectPath.NormalizeInsideProject(filePath);
+                if (normalizedPath == null || !IsSupportedExtension(normalizedPath)) continue;
 
                 try
                 {
