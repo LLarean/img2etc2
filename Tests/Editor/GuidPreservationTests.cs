@@ -63,6 +63,62 @@ namespace LLarean.IMG2ETC2.Tests
                 "material reference must point at the converted texture");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ConvertToPng_ImportOrDeletionFailure_RestoresOriginal(bool importFails)
+        {
+            var source = _testDirAbs + "/failed.jpg";
+            var destination = _testDirAbs + "/failed.png";
+            var sourceBytes = new byte[] { 1, 2, 3 };
+            var metaBytes = new byte[] { 4, 5, 6 };
+            File.WriteAllBytes(source, sourceBytes);
+            File.WriteAllBytes(source + ".meta", metaBytes);
+
+            Assert.Throws<IOException>(() => ImageProcessor.ConvertToPng(
+                source, destination, new byte[] { 7, 8, 9 },
+                path =>
+                {
+                    if (importFails)
+                        throw new IOException("Import failed");
+                },
+                path =>
+                {
+                    Assert.IsFalse(importFails, "Deletion must follow import.");
+                    File.Delete(source);
+                    File.Delete(source + ".meta");
+                    return false;
+                }));
+
+            CollectionAssert.AreEqual(sourceBytes, File.ReadAllBytes(source));
+            CollectionAssert.AreEqual(metaBytes, File.ReadAllBytes(source + ".meta"));
+            Assert.IsFalse(File.Exists(destination));
+            Assert.IsFalse(File.Exists(destination + ".meta"));
+            File.Delete(source);
+            File.Delete(source + ".meta");
+        }
+
+        [Test]
+        public void ConvertToPng_ExistingDestinationMeta_KeepsItAndTheSource()
+        {
+            var source = _testDirAbs + "/contested.jpg";
+            var destination = _testDirAbs + "/contested.png";
+            File.WriteAllBytes(source, new byte[] { 1 });
+            File.WriteAllBytes(source + ".meta", new byte[] { 2 });
+            File.WriteAllBytes(destination + ".meta", new byte[] { 3 });
+
+            Assert.Throws<IOException>(() => ImageProcessor.ConvertToPng(
+                source, destination, new byte[] { 4 }, path => Assert.Fail("Unexpected import"),
+                path => throw new InvalidOperationException("Unexpected deletion")));
+
+            CollectionAssert.AreEqual(new byte[] { 1 }, File.ReadAllBytes(source));
+            CollectionAssert.AreEqual(new byte[] { 2 }, File.ReadAllBytes(source + ".meta"));
+            CollectionAssert.AreEqual(new byte[] { 3 }, File.ReadAllBytes(destination + ".meta"));
+            Assert.IsFalse(File.Exists(destination));
+            File.Delete(source);
+            File.Delete(source + ".meta");
+            File.Delete(destination + ".meta");
+        }
+
         [Test]
         public void ResizeImages_JpgToPng_KeepsImporterSettings()
         {

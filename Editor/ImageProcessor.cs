@@ -10,26 +10,39 @@ namespace LLarean.IMG2ETC2
     {
         public void ResizeImages(List<ImageModel> imageModels, RoundingMode roundingMode)
         {
-            var conflictingOutputs = FindConflictingOutputs(imageModels);
-            var dataLossSkips = FindDataLossSkips(imageModels);
-            var profileWarnings = FindProfileWarnings(imageModels);
+            var candidates = new List<ImageModel>();
+            foreach (var model in imageModels)
+            {
+                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
+                var path = ProjectPath.NormalizeInsideProject(model.FilePath);
+                if (path == null)
+                {
+                    Debug.LogWarning($"[IMG2ETC2] Skipped '{model.FilePath}': path must stay inside Assets.");
+                    continue;
+                }
+                model.FilePath = path;
+                candidates.Add(model);
+            }
+            if (candidates.Count == 0) return;
+
+            var conflictingOutputs = FindConflictingOutputs(candidates);
+            var dataLossSkips = FindDataLossSkips(candidates);
+            var profileWarnings = FindProfileWarnings(candidates);
 
             // Batch all asset operations: intermediate states (a .png path holding
             // old bytes, a moved .meta) must not be picked up by an auto-refresh.
             AssetDatabase.StartAssetEditing();
             try
             {
-                for (int i = 0; i < imageModels.Count; i++)
+                for (int i = 0; i < candidates.Count; i++)
                 {
-                    var model = imageModels[i];
-                    if (model.ResolutionStatus == ResolutionStatus.Wrong)
-                        ProcessModel(model, roundingMode, conflictingOutputs, dataLossSkips, profileWarnings);
-
-                    if (GUIUtils.UpdateResizeProgress(i, imageModels.Count, model.FilePath))
+                    var model = candidates[i];
+                    if (GUIUtils.UpdateResizeProgress(i, candidates.Count, model.FilePath))
                     {
                         Debug.LogWarning("[IMG2ETC2] Resize cancelled by the user.");
                         break;
                     }
+                    ProcessModel(model, roundingMode, conflictingOutputs, dataLossSkips, profileWarnings);
                 }
             }
             finally
@@ -50,7 +63,7 @@ namespace LLarean.IMG2ETC2
                 return;
             }
 
-            var outputPath = Path.ChangeExtension(model.FilePath, ".png");
+            var outputPath = GetOutputPath(model.FilePath);
             if (conflictingOutputs.Contains(outputPath))
             {
                 Debug.LogWarning($"[IMG2ETC2] Skipped {model.FilePath}: destination '{outputPath}' " +
@@ -77,7 +90,6 @@ namespace LLarean.IMG2ETC2
             var skips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var model in imageModels)
             {
-                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
                 if (ImageUtils.Is16BitPng(model.FilePath))
                     skips[model.FilePath] = "16-bit PNG would be converted to 8-bit, losing tone data";
             }
@@ -90,7 +102,6 @@ namespace LLarean.IMG2ETC2
             var warnings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var model in imageModels)
             {
-                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
                 if (ImageUtils.HasEmbeddedColorProfile(model.FilePath))
                     warnings[model.FilePath] = "embedded color profile will not be preserved in the re-encoded file";
             }
@@ -110,10 +121,8 @@ namespace LLarean.IMG2ETC2
 
             foreach (var model in imageModels)
             {
-                if (model.ResolutionStatus != ResolutionStatus.Wrong) continue;
-
-                var outputPath = Path.ChangeExtension(model.FilePath, ".png");
-                if (string.Equals(outputPath, model.FilePath, StringComparison.OrdinalIgnoreCase))
+                var outputPath = GetOutputPath(model.FilePath);
+                if (outputPath == model.FilePath)
                     continue; // a .png source resized in place — its own file, no collision
 
                 if (claimed.ContainsKey(outputPath) || File.Exists(outputPath))
@@ -125,21 +134,32 @@ namespace LLarean.IMG2ETC2
             return conflicting;
         }
 
+        private static string GetOutputPath(string path) =>
+            string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase)
+                ? path : Path.ChangeExtension(path, ".png");
+
         private void ResizeImage(ImageModel model, RoundingMode roundingMode)
         {
-            var original = ImageUtils.LoadTexture(model.FilePath);
-            var newWidth = ImageUtils.RoundToMultipleOfFour(original.width, roundingMode);
-            var newHeight = ImageUtils.RoundToMultipleOfFour(original.height, roundingMode);
-            var resized = new Texture2D(newWidth, newHeight, TextureFormat.ARGB32, false);
+            Texture2D original = null;
+            Texture2D resized = null;
+            try
+            {
+                original = ImageUtils.LoadTexture(model.FilePath);
+                var newWidth = ImageUtils.RoundToMultipleOfFour(original.width, roundingMode);
+                var newHeight = ImageUtils.RoundToMultipleOfFour(original.height, roundingMode);
+                resized = new Texture2D(newWidth, newHeight, TextureFormat.ARGB32, false);
 
-            if (roundingMode == RoundingMode.Down)
-                WarnIfSpritesCropped(model.FilePath, newWidth, newHeight);
+                if (roundingMode == RoundingMode.Down)
+                    WarnIfSpritesCropped(model.FilePath, newWidth, newHeight);
 
-            ImageUtils.ResizeTexture(original, resized);
-            var converted = SaveAsPng(model, resized);
-            if (converted)
+                ImageUtils.ResizeTexture(original, resized);
+                SaveAsPng(model, resized);
                 UpdateModel(model, newWidth, newHeight);
-            DestroyTextures(original, resized);
+            }
+            finally
+            {
+                DestroyTextures(original, resized);
+            }
         }
 
         /// <summary>
@@ -161,90 +181,84 @@ namespace LLarean.IMG2ETC2
             }
         }
 
-        /// <summary>Writes the resized texture; returns false when the file could not be saved.</summary>
-        private bool SaveAsPng(ImageModel model, Texture2D resized)
+        private static void SaveAsPng(ImageModel model, Texture2D resized)
         {
-            var pngPath = Path.ChangeExtension(model.FilePath, ".png");
+            var sourcePath = ProjectPath.NormalizeInsideProject(model.FilePath);
+            if (sourcePath == null)
+                throw new IOException("Source path must stay inside Assets.");
+            var pngPath = GetOutputPath(sourcePath);
             var pngBytes = resized.EncodeToPNG();
 
-            if (string.Equals(model.FilePath, pngPath, StringComparison.OrdinalIgnoreCase))
+            if (sourcePath == pngPath)
             {
                 File.WriteAllBytes(pngPath, pngBytes);
-                return true;
+                return;
             }
 
-            var converted = ConvertToPng(model.FilePath, pngPath, pngBytes);
-            if (converted)
-                model.FilePath = pngPath;
-            return converted;
+            ConvertToPng(sourcePath, pngPath, pngBytes, ImportAsset, AssetDatabase.DeleteAsset);
+            model.FilePath = pngPath;
         }
 
-        /// <summary>
-        /// Converts a JPG/JPEG file to PNG; returns false when the source could not be
-        /// converted (it is then restored on disk and stays as-is). Inside the project the
-        /// original .meta is moved onto the new file, so its GUID, importer settings and all
-        /// serialized references (materials, prefabs, sprite slices) survive. Outside the
-        /// project there is no AssetDatabase to keep in sync, so the source is simply replaced.
-        /// </summary>
-        private static bool ConvertToPng(string sourcePath, string pngPath, byte[] pngBytes)
+        private static void ImportAsset(string path) =>
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+
+        internal static void ConvertToPng(string sourcePath, string pngPath, byte[] pngBytes,
+                                          Action<string> importAsset, Func<string, bool> deleteAsset)
         {
+            sourcePath = ProjectPath.NormalizeInsideProject(sourcePath);
+            pngPath = ProjectPath.NormalizeInsideProject(pngPath);
             var sourceRel = ToAssetsRelativePath(sourcePath);
             var pngRel = ToAssetsRelativePath(pngPath);
-
-            if (sourceRel == null || pngRel == null)
-            {
-                File.WriteAllBytes(pngPath, pngBytes);
-                File.Delete(sourcePath);
-                return true;
-            }
+            if (sourceRel == null || pngRel == null ||
+                !ProjectPath.IsInsideProject(sourcePath + ".meta") ||
+                !ProjectPath.IsInsideProject(pngPath + ".meta"))
+                throw new IOException("Conversion paths must stay inside Assets.");
 
             var sourceBytes = File.ReadAllBytes(sourcePath);
-            var metaPath = sourcePath + ".meta";
-            var metaBytes = File.Exists(metaPath) ? File.ReadAllBytes(metaPath) : null;
+            var sourceMeta = sourcePath + ".meta";
+            var pngMeta = pngPath + ".meta";
+            var metaBytes = File.ReadAllBytes(sourceMeta);
+            var createdPng = false;
+            var createdMeta = false;
+            var attemptedDeletion = false;
 
             try
             {
-                File.WriteAllBytes(pngPath, pngBytes);
-                if (metaBytes != null)
-                    File.WriteAllBytes(pngPath + ".meta", metaBytes);
-
-                AssetDatabase.ImportAsset(pngRel, ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.DeleteAsset(sourceRel);
-                return true;
+                WriteNewFile(pngPath, pngBytes, ref createdPng);
+                WriteNewFile(pngMeta, metaBytes, ref createdMeta);
+                importAsset(pngRel);
+                attemptedDeletion = true;
+                if (!deleteAsset(sourceRel))
+                    throw new IOException($"Unity could not delete '{sourceRel}'.");
             }
             catch (Exception e)
             {
-                Debug.LogError($"[IMG2ETC2] Failed to convert '{sourcePath}' to PNG: {e.Message}. " +
-                               "The source file was restored.");
-                RestoreSource(sourcePath, pngPath, sourceBytes, metaPath, metaBytes);
-                return false;
+                try
+                {
+                    if (attemptedDeletion && !File.Exists(sourcePath))
+                        File.WriteAllBytes(sourcePath, sourceBytes);
+                    if (attemptedDeletion && !File.Exists(sourceMeta))
+                        File.WriteAllBytes(sourceMeta, metaBytes);
+                    if (createdPng)
+                        File.Delete(pngPath);
+                    if (createdMeta)
+                        File.Delete(pngMeta);
+                    if (attemptedDeletion)
+                        importAsset(sourceRel);
+                }
+                catch (Exception restoreException)
+                {
+                    throw new IOException($"{e.Message} Rollback failed: {restoreException.Message}", e);
+                }
+                throw;
             }
         }
 
-        private static void RestoreSource(string sourcePath, string pngPath,
-                                          byte[] sourceBytes, string metaPath, byte[] metaBytes)
+        private static void WriteNewFile(string path, byte[] bytes, ref bool created)
         {
-            try
-            {
-                if (File.Exists(pngPath))
-                    File.Delete(pngPath);
-                var orphanMeta = pngPath + ".meta";
-                if (File.Exists(orphanMeta))
-                    File.Delete(orphanMeta);
-
-                File.WriteAllBytes(sourcePath, sourceBytes);
-                if (metaBytes != null)
-                    File.WriteAllBytes(metaPath, metaBytes);
-
-                var sourceRel = ToAssetsRelativePath(sourcePath);
-                if (sourceRel != null)
-                    AssetDatabase.ImportAsset(sourceRel, ImportAssetOptions.ForceSynchronousImport);
-            }
-            catch (Exception restoreException)
-            {
-                Debug.LogError($"[IMG2ETC2] Failed to restore '{sourcePath}': {restoreException.Message}. " +
-                               "Restore it from version control or backup.");
-            }
+            using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            created = true;
+            file.Write(bytes, 0, bytes.Length);
         }
 
         /// <summary>
