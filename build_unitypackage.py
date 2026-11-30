@@ -29,13 +29,20 @@ REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 ROOT_FOLDER_GUID = uuid.uuid5(uuid.NAMESPACE_URL, INSTALL_PREFIX).hex
 
 
+def _parse_guid(lines):
+    for line in lines:
+        match = re.fullmatch(r'guid:\s*([a-f0-9]{32})\s*', line)
+        if match:
+            return match.group(1)
+    return None
+
+
 def read_guid(meta_path):
     with open(meta_path, 'r', encoding='utf-8') as f:
-        for line in f:
-            m = re.match(r'^guid:\s*([a-f0-9]+)', line)
-            if m:
-                return m.group(1)
-    raise ValueError(f'no guid in {meta_path}')
+        guid = _parse_guid(f)
+    if guid is None:
+        raise ValueError(f'no valid guid in {meta_path}')
+    return guid
 
 
 def repo_files():
@@ -103,7 +110,7 @@ def build(output_path):
 
 
 def _read_entries(archive_path):
-    """Parse the archive into {guid: {'pathname': str, 'has_asset': bool}}."""
+    """Read each GUID directory's pathname, asset presence, and metadata GUID."""
     entries = {}
     errors = []
     with tarfile.open(archive_path, 'r:gz') as tar:
@@ -119,16 +126,22 @@ def _read_entries(archive_path):
             if kind not in ('asset', 'asset.meta', 'pathname'):
                 errors.append(f'unexpected member "{kind}" in {m.name}')
                 continue
+            if not m.isfile():
+                errors.append(f'expected a regular file: {m.name}')
+                continue
             entry = entries.setdefault(guid, {})
             if kind in entry:
                 errors.append(f'duplicate tar member for GUID {guid}: {kind}')
                 continue
             if kind == 'pathname':
-                entry['pathname'] = tar.extractfile(m).read().decode('utf-8').strip()
+                entry[kind] = tar.extractfile(m).read().decode('utf-8').strip()
             elif kind == 'asset':
-                entry['has_asset'] = True
+                entry[kind] = True
             else:
-                entry['has_meta'] = True
+                try:
+                    entry[kind] = _parse_guid(tar.extractfile(m).read().decode('utf-8').splitlines())
+                except UnicodeDecodeError:
+                    entry[kind] = None
     return entries, errors
 
 
@@ -141,11 +154,12 @@ def verify_package(archive_path, expected):
         if not pathname:
             errors.append(f'entry {guid}: missing pathname')
             continue
-        if not entry.get('has_meta'):
+        if 'asset.meta' not in entry:
             errors.append(f'{pathname}: missing asset.meta')
+        elif entry['asset.meta'] != guid:
+            errors.append(f'{pathname}: asset.meta GUID {entry["asset.meta"]!r} != archive GUID {guid}')
         by_path.setdefault(pathname, []).append(guid)
 
-    folder_paths = {e[0] for e in expected if e[2]}
     expected_by_path = {e[0]: e for e in expected}
     for pathname, guid, is_folder, _asset, _meta in expected:
         guids = by_path.get(pathname)
@@ -157,7 +171,7 @@ def verify_package(archive_path, expected):
             continue
         if guids[0] != guid:
             errors.append(f'{pathname}: GUID {guids[0]} != expected {guid}')
-        has_asset = entries[guids[0]].get('has_asset', False)
+        has_asset = 'asset' in entries[guids[0]]
         if is_folder and has_asset:
             errors.append(f'{pathname}: folder entry must not have asset payload')
         if not is_folder and not has_asset:
@@ -172,7 +186,7 @@ def verify_package(archive_path, expected):
 
 
 def _write_test_archive(path, items):
-    """items: [(pathname, guid, is_folder, guid_overrides)] — test helper."""
+    """Build a fixture from (pathname, guid, is_folder, overrides) tuples."""
     with tempfile.TemporaryDirectory() as tmpdir:
         for pathname, guid, is_folder, overrides in items:
             guid_dir = os.path.join(tmpdir, guid)
@@ -181,12 +195,16 @@ def _write_test_archive(path, items):
                 with open(os.path.join(guid_dir, 'asset'), 'w') as f:
                     f.write('x')
             with open(os.path.join(guid_dir, 'asset.meta'), 'w') as f:
-                f.write(f'guid: {guid}')
+                f.write(f'guid: {overrides.get("meta_guid", guid)}')
             with open(os.path.join(guid_dir, 'pathname'), 'w') as f:
                 f.write(pathname)
         with tarfile.open(path, 'w:gz') as tar:
-            for _pathname, guid, _is_folder, _ov in items:
+            for _pathname, guid, _is_folder, overrides in items:
                 tar.add(os.path.join(tmpdir, guid), arcname=guid)
+                duplicate_member = overrides.get('duplicate_member')
+                if duplicate_member:
+                    tar.add(os.path.join(tmpdir, guid, duplicate_member),
+                            arcname=f'{guid}/{duplicate_member}')
 
 
 def selftest():
@@ -207,6 +225,12 @@ def selftest():
                         good[3]], ['!= expected']),
         ('duplicate guid', good[:-1] + [
             (f'{prefix}/Editor/C.cs', 'a' * 32, False, {})], ['duplicate tar member']),
+        ('wrong metadata guid', good[:-1] + [
+            (*good[-1][:3], {'meta_guid': 'c' * 32})], ['asset.meta GUID']),
+        ('duplicate asset payload', good[:-1] + [
+            (*good[-1][:3], {'duplicate_member': 'asset'})], ['duplicate tar member']),
+        ('duplicate metadata', good[:-1] + [
+            (*good[-1][:3], {'duplicate_member': 'asset.meta'})], ['duplicate tar member']),
         ('outside prefix', good + [
             ('Assets/Elsewhere/X.cs', 'd' * 32, False, {})], ['unexpected entry']),
         ('folder with asset', [good[0],
