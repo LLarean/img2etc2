@@ -11,6 +11,7 @@ Usage:
     python3 build_unitypackage.py --selftest
 """
 
+import gzip
 import os
 import re
 import shutil
@@ -27,6 +28,7 @@ REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 # Deterministic GUID for the install root folder: stable across builds and
 # machines, so re-importing an updated package keeps the folder GUID.
 ROOT_FOLDER_GUID = uuid.uuid5(uuid.NAMESPACE_URL, INSTALL_PREFIX).hex
+UNITY_TAR_FILENAME = 'archtemp.tar'
 
 
 def _parse_guid(lines):
@@ -101,9 +103,12 @@ def build(output_path):
                     f.write(folder_meta(guid))
             with open(os.path.join(guid_dir, 'pathname'), 'w', encoding='utf-8') as f:
                 f.write(pathname)
-        with tarfile.open(output_path, 'w:gz') as tar:
-            for guid in sorted(os.listdir(tmpdir)):
-                tar.add(os.path.join(tmpdir, guid), arcname=guid)
+        # Unity's importer expects the gzip member to be named like a native export.
+        with open(output_path, 'wb') as output:
+            with gzip.GzipFile(filename=UNITY_TAR_FILENAME, mode='wb', fileobj=output) as compressed:
+                with tarfile.open(fileobj=compressed, mode='w', format=tarfile.GNU_FORMAT) as tar:
+                    for guid in sorted(os.listdir(tmpdir)):
+                        tar.add(os.path.join(tmpdir, guid), arcname=guid)
     file_count = sum(1 for e in entries if not e[2])
     print(f'Built: {output_path} ({file_count} files, '
           f'{len(entries) - file_count} folders under {INSTALL_PREFIX}/)')
@@ -240,6 +245,16 @@ def selftest():
     ]
     ok = True
     with tempfile.TemporaryDirectory() as tmpdir:
+        built_path = os.path.join(tmpdir, 'built.unitypackage')
+        build(built_path)
+        expected_name = (UNITY_TAR_FILENAME + '\0').encode('ascii')
+        with open(built_path, 'rb') as built:
+            header = built.read(10)
+            name_matches = bool(header[3] & 0x08) and built.read(len(expected_name)) == expected_name
+        errors = verify_package(built_path, package_entries())
+        ok = name_matches and not errors
+        print('PASS: built archive' if ok else f'FAIL: built archive (gzip name: {name_matches}, {errors})')
+
         for name, items, want_errors in cases:
             path = os.path.join(tmpdir, name.replace(' ', '_') + '.unitypackage')
             _write_test_archive(path, items)
