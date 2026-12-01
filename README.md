@@ -31,7 +31,7 @@ Use a copy of your textures or create a restore point that includes the source i
 
 ## INSTALLATION
 
-There are 4 ways to install this utility:
+Choose one of the following installation methods:
 
 - import [UnityIMG2ETC2.unitypackage](https://github.com/llarean/img2etc2/releases) via *Assets-Import Package*
 - clone/[download](https://github.com/llarean/img2etc2/archive/main.zip) this repository and move files to your Unity project's *Assets* folder
