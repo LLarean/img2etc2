@@ -34,7 +34,7 @@ Use a copy of your textures or create a restore point that includes the source i
 Choose one of the following installation methods:
 
 - import [UnityIMG2ETC2.unitypackage](https://github.com/llarean/img2etc2/releases) via *Assets-Import Package*
-- clone/[download](https://github.com/llarean/img2etc2/archive/main.zip) this repository and move files to your Unity project's *Assets* folder
+- Clone the repository or [download the `main` branch as a ZIP](https://github.com/llarean/img2etc2/archive/refs/heads/main.zip), then move the files to your Unity project's `Assets` folder.
 - import it from [Asset Store](https://assetstore.unity.com/preview/315139/1042556) *(may lag behind)*
 - *(via Package Manager)* Select Add package from git URL from the add menu. A text box and an Add button appear. Enter a valid Git URL in the text box:
   - `https://github.com/llarean/img2etc2.git`
