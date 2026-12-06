@@ -23,7 +23,7 @@ Use a copy of your textures or create a restore point that includes the source i
 
 ## Quick Start
 
-1. Install via Package Manager: `https://github.com/llarean/img2etc2.git`
+1. In Unity Package Manager, [add the package by Git URL](#installation) using `https://github.com/llarean/img2etc2.git`.
 2. Open `Tools > IMG2ETC2`
 3. Select your textures folder
 4. Choose rounding mode (Up or Down)
