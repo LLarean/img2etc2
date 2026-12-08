@@ -41,7 +41,7 @@ Choose one of the following installation methods:
 - Add the following entry to the `dependencies` object in your project's `Packages/manifest.json`:
   - `"com.llarean.img2etc2": "https://github.com/llarean/img2etc2.git"`
 
-## HOW TO
+## Resize textures
 
 1. Open `Tools > IMG2ETC2`.
 2. Select a folder (2 ways):
