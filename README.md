@@ -47,7 +47,7 @@ Choose one of the following installation methods:
 2. Select a folder (2 ways):
    - Click on the "Select folder" button; or
    - Specify "Folder path:" in the input field
-3. Toggle "Include subfolders" if needed
+3. Use **Include subfolders** to scan nested folders as well.
 4. Choose **Rounding Mode**: `Up` rounds dimensions up to the next multiple of 4, `Down` rounds down
 5. Review the image list — by default only **Wrong** (incompatible) images are shown; enable "Show All" to see all textures
 6. Check the current and target dimensions for each image in the preview (for example, `1920×1081 → 1920×1084`).
