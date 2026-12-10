@@ -50,7 +50,7 @@ Choose one of the following installation methods:
 3. Toggle "Include subfolders" if needed
 4. Choose **Rounding Mode**: `Up` rounds dimensions up to the next multiple of 4, `Down` rounds down
 5. Review the image list — by default only **Wrong** (incompatible) images are shown; enable "Show All" to see all textures
-6. Check resolution preview: each entry shows current and target resolution (`1920×1081 → 1920×1084`)
+6. Check the current and target dimensions for each image in the preview (for example, `1920×1081 → 1920×1084`).
 7. Click "Resize images"
 
 ![Window](https://github.com/LLarean/img2etc2/blob/main/Preview.png?raw=true)
