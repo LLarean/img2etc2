@@ -44,9 +44,7 @@ Choose one of the following installation methods:
 ## Resize textures
 
 1. Open `Tools > IMG2ETC2`.
-2. Select a folder (2 ways):
-   - Click on the "Select folder" button; or
-   - Specify "Folder path:" in the input field
+2. Click **Select Folder** or enter the folder path in the **Folder Path** field.
 3. Use **Include subfolders** to scan nested folders as well.
 4. Choose **Rounding Mode**: `Up` rounds dimensions up to the next multiple of 4, `Down` rounds down
 5. Review the images marked **Wrong**. The list shows only those images by default. Enable **Show All** to see every image in the scan.
