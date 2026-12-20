@@ -25,7 +25,7 @@ Use a copy of your textures or create a restore point that includes the source i
 
 1. In Unity Package Manager, [add the package by Git URL](#installation) using `https://github.com/llarean/img2etc2.git`.
 2. Open `Tools > IMG2ETC2`
-3. Select your textures folder
+3. Select the folder that contains the textures you want to resize.
 4. Choose rounding mode (Up or Down)
 5. Click **Resize Images**.
 
