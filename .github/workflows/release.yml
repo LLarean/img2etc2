@@ -24,11 +24,14 @@ jobs:
             exit 1
           fi
 
+      - name: Self-test archive verifier
+        run: python3 build_unitypackage.py --selftest
+
       - name: Build .unitypackage
-        run: python3 build_unitypackage.py "IMG2ETC2_${{ github.ref_name }}.unitypackage"
+        run: python3 build_unitypackage.py "IMG2ETC2_${GITHUB_REF_NAME}.unitypackage"
 
       - name: Validate .unitypackage
-        run: python3 check_unitypackage.py "IMG2ETC2_${{ github.ref_name }}.unitypackage"
+        run: python3 build_unitypackage.py --verify "IMG2ETC2_${GITHUB_REF_NAME}.unitypackage"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

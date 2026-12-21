@@ -1,3 +1,7 @@
 {
-	"name": "LLarean.IMG2ETC2.Runtime"
+	"name": "LLarean.IMG2ETC2.Editor",
+	"rootNamespace": "LLarean.IMG2ETC2",
+	"includePlatforms": [
+		"Editor"
+	]
 }

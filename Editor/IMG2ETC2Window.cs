@@ -1,7 +1,7 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
+using System.IO;
 
 namespace LLarean.IMG2ETC2
 {
@@ -17,10 +17,29 @@ namespace LLarean.IMG2ETC2
         private bool _showAllImages = false;
         private Vector2 _scrollPosition;
 
+        private bool IsFolderValid => Directory.Exists(_folderPath) && ProjectPath.IsInsideProject(_folderPath);
+
+        private const string FolderPathKey = GlobalStrings.UtilityName + ".FolderPath";
+        private const string IncludeSubfoldersKey = GlobalStrings.UtilityName + ".IncludeSubfolders";
+        private const string RoundingModeKey = GlobalStrings.UtilityName + ".RoundingMode";
+
         [MenuItem(GlobalStrings.Tools + GlobalStrings.UtilityName)]
         private static void ShowWindow() => GetWindow<IMG2ETC2Window>(GlobalStrings.UtilityName);
 
-        private void OnEnable() => _folderPath = Application.dataPath;
+        private void OnEnable()
+        {
+            _folderPath = EditorPrefs.GetString(FolderPathKey, Application.dataPath);
+            _includeSubfolders = EditorPrefs.GetBool(IncludeSubfoldersKey, true);
+            _roundingMode = (RoundingMode)EditorPrefs.GetInt(RoundingModeKey, (int)RoundingMode.Up);
+            LoadImages();
+        }
+
+        private void OnDisable()
+        {
+            EditorPrefs.SetString(FolderPathKey, _folderPath);
+            EditorPrefs.SetBool(IncludeSubfoldersKey, _includeSubfolders);
+            EditorPrefs.SetInt(RoundingModeKey, (int)_roundingMode);
+        }
 
         private void OnGUI()
         {
@@ -32,7 +51,7 @@ namespace LLarean.IMG2ETC2
         private void DrawFolderSettings()
         {
             EditorGUI.BeginChangeCheck();
-            _folderPath = EditorGUILayout.TextField(GlobalStrings.FolderPath, _folderPath);
+            _folderPath = EditorGUILayout.DelayedTextField(GlobalStrings.FolderPath, _folderPath);
             _includeSubfolders = EditorGUILayout.Toggle(GlobalStrings.IncludeSubfolders, _includeSubfolders);
             _roundingMode = (RoundingMode)EditorGUILayout.EnumPopup(GlobalStrings.RoundingModeLabel, _roundingMode);
             if (EditorGUI.EndChangeCheck())
@@ -40,6 +59,15 @@ namespace LLarean.IMG2ETC2
 
             if (GUILayout.Button(GlobalStrings.SelectFolder))
                 SelectFolder();
+
+            if (!string.IsNullOrEmpty(_folderPath) && !IsFolderValid)
+                EditorGUILayout.HelpBox(ValidationMessage(), MessageType.Error);
+        }
+
+        private string ValidationMessage()
+        {
+            if (!Directory.Exists(_folderPath)) return GlobalStrings.FolderNotFound;
+            return GlobalStrings.PathOutsideProject;
         }
 
         private void DrawActionButtons()
@@ -48,8 +76,21 @@ namespace LLarean.IMG2ETC2
 
             GUILayout.Space(10);
 
-            if (GUILayout.Button(GlobalStrings.ResizeImages))
-                _imageProcessor.ResizeImages(_imageModels, _roundingMode);
+            using (new EditorGUI.DisabledScope(!IsFolderValid))
+            {
+                if (GUILayout.Button(GlobalStrings.ResizeImages))
+                    ResizeImagesWithConfirmation();
+            }
+        }
+
+        private void ResizeImagesWithConfirmation()
+        {
+            var message = string.Format(GlobalStrings.ResizeDialogMessage, CountWrong());
+            if (!EditorUtility.DisplayDialog(GlobalStrings.ResizeDialogTitle, message,
+                    GlobalStrings.ResizeDialogAccept, GlobalStrings.ResizeDialogCancel))
+                return;
+
+            _imageProcessor.ResizeImages(_imageModels, _roundingMode);
         }
 
         private void DrawImageList()
@@ -110,7 +151,15 @@ namespace LLarean.IMG2ETC2
             }
         }
 
-        private void LoadImages() => _imageModels = _imageLoader.LoadImages(_folderPath, _includeSubfolders, _roundingMode);
+        private void LoadImages()
+        {
+            if (!IsFolderValid)
+            {
+                _imageModels = new List<ImageModel>();
+                return;
+            }
+
+            _imageModels = _imageLoader.LoadImages(_folderPath, _includeSubfolders, _roundingMode);
+        }
     }
 }
-#endif

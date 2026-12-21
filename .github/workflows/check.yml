@@ -19,11 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Self-test archive verifier
+        run: python3 build_unitypackage.py --selftest
+
       - name: Build
         run: python3 build_unitypackage.py IMG2ETC2-check.unitypackage
 
       - name: Validate
-        run: python3 check_unitypackage.py IMG2ETC2-check.unitypackage
+        run: python3 build_unitypackage.py --verify IMG2ETC2-check.unitypackage
 
       - name: Lint Markdown
         run: npx --yes markdownlint-cli2 "**/*.md"
@@ -32,4 +35,5 @@ jobs:
         with:
           name: IMG2ETC2-unitypackage
           path: IMG2ETC2-check.unitypackage
+          if-no-files-found: error
           retention-days: 14

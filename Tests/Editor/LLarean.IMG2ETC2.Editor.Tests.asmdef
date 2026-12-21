@@ -1,0 +1,13 @@
+{
+	"name": "LLarean.IMG2ETC2.Editor.Tests",
+	"rootNamespace": "LLarean.IMG2ETC2.Tests",
+	"references": [
+		"LLarean.IMG2ETC2.Editor"
+	],
+	"optionalUnityReferences": [
+		"TestAssemblies"
+	],
+	"includePlatforms": [
+		"Editor"
+	]
+}

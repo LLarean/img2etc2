@@ -1,0 +1,56 @@
+name: Unity EditMode
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editmode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # GameCI package mode needs the package in a subdirectory of the checkout.
+      - name: Stage the package
+        run: |
+          mkdir unity-test-package
+          git archive HEAD -- Editor Editor.meta Tests Tests.meta package.json package.json.meta \
+            | tar -x -C unity-test-package
+
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          packageMode: true
+          projectPath: unity-test-package
+          unityVersion: 6000.0.61f1
+          testMode: editmode
+          artifactsPath: unity-test-results
+
+      - name: Require IMG2ETC2 test results
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          for report in Path("unity-test-results").rglob("*.xml"):
+              for case in ET.parse(report).iter("test-case"):
+                  if (case.get("fullname", "").startswith("LLarean.IMG2ETC2.Tests.")
+                          and case.get("result") == "Passed"):
+                      raise SystemExit(0)
+          raise SystemExit("No passing IMG2ETC2 EditMode test was reported")
+          PY
+
+      - name: Upload Unity test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-editmode-results
+          path: unity-test-results

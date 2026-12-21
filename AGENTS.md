@@ -8,19 +8,19 @@ UPM package `com.llarean.img2etc2`: a Unity editor extension that resizes
 textures to ETC2/Crunch-compatible dimensions (multiples of 4). All code
 is editor-only, in `Editor/` (namespace `LLarean.IMG2ETC2`).
 `Documentation~/` holds working notes (Unity ignores `~` folders, no
-`.meta` needed there). `build_unitypackage.py` and
-`check_unitypackage.py` build and validate the `.unitypackage`
-distribution channel.
+`.meta` needed there). `build_unitypackage.py` builds and validates the
+`.unitypackage` distribution channel.
 
 ## Commands
 
 | Task | Command |
 | --- | --- |
 | Build .unitypackage | `python3 build_unitypackage.py IMG2ETC2.unitypackage` |
-| Validate archive | `python3 check_unitypackage.py IMG2ETC2.unitypackage` |
+| Validate archive | `python3 build_unitypackage.py --verify IMG2ETC2.unitypackage` |
+| Test archive verifier | `python3 build_unitypackage.py --selftest` |
 | Lint Markdown | `npx --yes markdownlint-cli2 "**/*.md"` |
 
-CI runs the same checks on every push and pull request.
+The package workflow runs these checks on pushes to `main` and on pull requests.
 
 ## Conventions
 
@@ -43,7 +43,7 @@ CI runs the same checks on every push and pull request.
 
 - In Git Bash, `git show rev:path` is mangled by MSYS path conversion —
   prefix the command with `MSYS_NO_PATHCONV=1`.
-- `.unitypackage` pathname entries must start with `Assets/IMG2ETC2/`;
+- `.unitypackage` entries install under `Assets/Tools/IMG2ETC2/`;
   the validator fails the build otherwise.
 - The historical tag `v1.7.0` points at a commit whose package.json says
   1.6.0; it stays for reproducibility. New tags must match the manifest.

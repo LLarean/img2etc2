@@ -1,6 +1,7 @@
 # ![unity](https://img.shields.io/badge/Unity-100000?style=for-the-badge&logo=unity&logoColor=white) IMG2ETC2
 
 [![Releases](https://img.shields.io/github/v/release/llarean/img2etc2)](https://github.com/llarean/img2etc2/releases)
+[![Package check](https://github.com/LLarean/img2etc2/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/LLarean/img2etc2/actions/workflows/check.yml)
 [![License: APACHE](https://img.shields.io/badge/License-APACHE-yellow.svg)](https://github.com/LLarean/img2etc2/blob/main/LICENSE.md)
 [![CodeFactor](https://www.codefactor.io/repository/github/llarean/img2etc2/badge)](https://www.codefactor.io/repository/github/llarean/img2etc2)
 [![Support](https://img.shields.io/badge/support-maintenance_mode-orange)](https://github.com/llarean/img2etc2/graphs/commit-activity)
@@ -9,7 +10,7 @@
 
 Resize source textures to dimensions divisible by 4 for ETC2/Crunch workflows in Unity.
 
-> **Maintenance update in progress (December 2026).** The converter is being reworked for safety and precision: destination-conflict protection when converting JPG/JPEG to PNG, preservation of asset GUIDs, importer settings and serialized references, and pixel-exact padding instead of resampling. Before merging the converter changes into `main` or publishing a release, we will review the code and manually verify installation, conversion output, and asset references in Unity. Follow the [pull requests](https://github.com/LLarean/img2etc2/pulls) for progress. The latest stable release remains [v1.7.0](https://github.com/LLarean/img2etc2/releases/tag/v1.7.0).
+> The latest stable release is [v1.7.0](https://github.com/LLarean/img2etc2/releases/tag/v1.7.0). To try the maintenance update, download the candidate `.unitypackage` from its [pull request checks](https://github.com/LLarean/img2etc2/pull/4/checks).
 
 **Technical details**: ETC2 is a block-based compression format that processes images in 4x4 pixel blocks. Learn more in Unity's [documentation](https://docs.unity3d.com/2023.2/Documentation/Manual/class-TextureImporterOverride.html) or this [technical post](https://unity.com/ru/blog/engine-platform/crunch-compression-of-etc-textures).
 
@@ -17,11 +18,15 @@ Resize source textures to dimensions divisible by 4 for ETC2/Crunch workflows in
 
 Use a copy of your textures or create a restore point that includes the source images and their Unity `.meta` files. Check the selected folder and **Include subfolders** before running the batch.
 
-- The current resize operation resamples the entire image. This can change pixel art and sprite sheet alignment.
-- Resizing a JPG or JPEG writes a PNG and deletes the source file. This can overwrite an existing PNG with the same name and break Unity references to the original asset.
-- The Inspector may show the previous resolution until Unity reimports the file. Check your platform import settings to confirm the actual compression format.
+The maintenance update limits scanning and writing to the project's `Assets` folder. JPG/JPEG conversion preserves Unity asset references. If a PNG destination already exists or two images would write to the same file, the tool skips those conversions and logs a warning in the Console. It also skips 16-bit PNGs and warns that re-encoding drops embedded ICC profiles.
+
+The v1.7.0 release resamples the entire image. Converting a JPG or JPEG in that release can overwrite an existing PNG with the same name and break Unity asset references.
+
+Check the texture's platform import settings to confirm the compression format.
 
 ## Quick Start
+
+The maintenance changes target Unity 2021.2 or later. Unity 2021.2 compatibility still needs verification.
 
 1. In Unity Package Manager, [add the package by Git URL](#installation) using `https://github.com/llarean/img2etc2.git`.
 2. Open `Tools > IMG2ETC2`
@@ -46,9 +51,9 @@ Choose one of the following installation methods:
 1. Open `Tools > IMG2ETC2`.
 2. Click **Select Folder** or enter the folder path in the **Folder Path** field.
 3. Use **Include subfolders** to scan nested folders as well.
-4. Choose **Rounding Mode**. `Up` rounds each dimension up to a multiple of 4. `Down` rounds it down to a multiple of 4. Dimensions already divisible by 4 stay the same.
+4. Choose **Rounding Mode**. `Up` adds transparent pixels to reach a multiple of 4. `Down` crops to a multiple of 4. Dimensions shorter than 4 pixels grow to 4.
 5. Review the images marked **Wrong**. The list shows only those images by default. Enable **Show All** to see every image in the scan.
-6. Check the current and target dimensions for each image in the preview (for example, `1920×1081 → 1920×1084`).
+6. Check the current and target dimensions for each image in the preview (for example, `1920×1081 → 1920×1084`). Use **Show in Project** to select the image in Unity.
 7. Click **Resize Images**.
 
 ![IMG2ETC2 window in the Unity Editor](Preview.png)
@@ -65,11 +70,11 @@ The project is in maintenance mode. See [Before resizing](#before-resizing) for 
 
 **Need a feature?** Feel free to open an issue with your use case!
 
-## Planned improvements
+## Build and validation
 
-- Make batch conversion safer by detecting output conflicts before writing and preserving Unity asset references when converting JPEGs.
-- Add transparent padding without resampling and cover padding, file conflicts, and asset references with Unity EditMode tests.
-- Build and validate the `.unitypackage` on pull requests, then verify that it imports into a clean Unity project before release.
+The [package check](https://github.com/LLarean/img2etc2/actions/workflows/check.yml) builds, validates, and uploads a `.unitypackage` on pull requests and pushes to `main`.
+
+Before release, run EditMode tests and import the archive into a clean Unity project. The maintenance update passed 28 EditMode tests on Unity `6000.0.61f1`. The Unity EditMode workflow can also run on demand with a CI license.
 
 [Detailed implementation plan](Documentation~/FIX_PLAN.md)
 
