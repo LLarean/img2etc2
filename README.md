@@ -10,7 +10,7 @@
 
 Resize source textures to dimensions divisible by 4 for ETC2/Crunch workflows in Unity.
 
-> The latest stable release is [v1.7.0](https://github.com/LLarean/img2etc2/releases/tag/v1.7.0). To try the maintenance update, download the candidate `.unitypackage` from its [pull request checks](https://github.com/LLarean/img2etc2/pull/4/checks).
+> Download the latest stable `.unitypackage` from [GitHub Releases](https://github.com/LLarean/img2etc2/releases/latest).
 
 **Technical details**: ETC2 is a block-based compression format that processes images in 4x4 pixel blocks. Learn more in Unity's [documentation](https://docs.unity3d.com/2023.2/Documentation/Manual/class-TextureImporterOverride.html) or this [technical post](https://unity.com/ru/blog/engine-platform/crunch-compression-of-etc-textures).
 
