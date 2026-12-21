@@ -78,7 +78,7 @@ The project is in maintenance mode. See [Before resizing](#before-resizing) for 
 Contributions are welcome.
 
 - **Bug reports**: [Open an issue](https://github.com/llarean/img2etc2/issues)
-- **Feature requests**: Describe your use case in an issue
+- **Feature requests**. Open an issue describing the problem you want to solve.
 - **Pull requests**: For bug fixes or minor improvements
 
 ## Special thanks
