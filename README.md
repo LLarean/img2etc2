@@ -40,7 +40,7 @@ Choose one of the following installation methods:
 
 - Download the `.unitypackage` file from [GitHub Releases](https://github.com/llarean/img2etc2/releases) and import it into your Unity project.
 - Clone the repository or [download the `main` branch as a ZIP](https://github.com/llarean/img2etc2/archive/refs/heads/main.zip), then move the files to your Unity project's `Assets` folder.
-- Install from the [Unity Asset Store](https://assetstore.unity.com/preview/315139/1042556). The store version may lag behind GitHub releases.
+- The [Unity Asset Store](https://assetstore.unity.com/preview/315139/1042556) package is pending an update. Download the latest version from [GitHub Releases](https://github.com/LLarean/img2etc2/releases/latest).
 - In Unity Package Manager, choose the option to add a package from a Git URL and paste the following address:
   - `https://github.com/llarean/img2etc2.git`
 - Add the following entry to the `dependencies` object in your project's `Packages/manifest.json`:
