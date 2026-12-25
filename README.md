@@ -38,7 +38,7 @@ The maintenance changes target Unity 2021.2 or later. Unity 2021.2 compatibility
 
 Choose one of the following installation methods:
 
-- Download the `.unitypackage` from [GitHub Releases](https://github.com/llarean/img2etc2/releases) and import it into your Unity project. Unity installs the files under `Assets/Tools/IMG2ETC2/`.
+- Download the `.unitypackage` from the [latest GitHub release](https://github.com/llarean/img2etc2/releases/latest) and import it into your Unity project. Unity installs the files under `Assets/Tools/IMG2ETC2/`.
 - Clone the repository or [download the `main` branch as a ZIP](https://github.com/llarean/img2etc2/archive/refs/heads/main.zip), then move the files to your Unity project's `Assets` folder.
 - The [Unity Asset Store](https://assetstore.unity.com/preview/315139/1042556) package is pending an update. Download the latest version from [GitHub Releases](https://github.com/LLarean/img2etc2/releases/latest).
 - In Unity Package Manager, choose the option to add a package from a Git URL and paste the following address:
