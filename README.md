@@ -74,7 +74,7 @@ The project is in maintenance mode. See [Before resizing](#before-resizing) for 
 
 The [package check](https://github.com/LLarean/img2etc2/actions/workflows/check.yml) builds, validates, and uploads a `.unitypackage` on pull requests and pushes to `main`.
 
-Before release, run EditMode tests and import the archive into a clean Unity project. The maintenance update passed 28 EditMode tests on Unity `6000.0.61f1`. The Unity EditMode workflow can also run on demand with a CI license.
+Before release, run EditMode tests and import the archive into a clean Unity project. The maintenance update passed 28 EditMode tests on Unity `6000.0.61f1`. The [Unity EditMode workflow](https://github.com/LLarean/img2etc2/actions/workflows/unity-editmode.yml) can also run on demand with a CI license.
 
 [Detailed implementation plan](Documentation~/FIX_PLAN.md)
 
