@@ -54,7 +54,7 @@ Choose one of the following installation methods:
 4. Choose **Rounding Mode**. `Up` adds transparent pixels to reach a multiple of 4. `Down` crops to a multiple of 4. Dimensions shorter than 4 pixels grow to 4.
 5. Review the images marked **Wrong**. The list shows only those images by default. Enable **Show All** to see every image in the scan.
 6. Check the current and target dimensions for each image in the preview (for example, `1920×1081 → 1920×1084`). Use **Show in Project** to select and highlight the file in the **Project** window.
-7. Click **Resize Images**.
+7. Click **Resize Images**. If an image still shows **Wrong**, check the Unity Console for the reason.
 
 ![IMG2ETC2 window in the Unity Editor](Preview.png)
 
