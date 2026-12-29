@@ -82,7 +82,7 @@ Before release, run EditMode tests and import the archive into a clean Unity pro
 
 Contributions are welcome.
 
-- **Bug reports**: [Open an issue](https://github.com/llarean/img2etc2/issues)
+- **Bug reports**. Include your Unity version, steps to reproduce the bug, and any relevant Console messages. [Open an issue](https://github.com/llarean/img2etc2/issues).
 - **Feature requests**. Open an issue describing the problem you want to solve.
 - **Pull requests**: For bug fixes or minor improvements
 
