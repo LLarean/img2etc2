@@ -36,7 +36,7 @@ The maintenance changes target Unity 2021.2 or later. Unity 2021.2 compatibility
 
 ## INSTALLATION
 
-Choose one of the following installation methods:
+Use one installation method per Unity project.
 
 - Download the `.unitypackage` from the [latest GitHub release](https://github.com/llarean/img2etc2/releases/latest) and import it into your Unity project. Unity installs the files under `Assets/Tools/IMG2ETC2/`.
 - Clone the repository or [download the `main` branch as a ZIP](https://github.com/llarean/img2etc2/archive/refs/heads/main.zip). Copy the `Editor` folder and `Editor.meta` into `Assets/Tools/IMG2ETC2/` in your Unity project.
