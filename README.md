@@ -48,6 +48,8 @@ Use one installation method per Unity project.
 
 ## Resize textures
 
+IMG2ETC2 scans `.png`, `.jpg`, and `.jpeg` files. It accepts both uppercase and lowercase extensions.
+
 1. Open `Tools > IMG2ETC2`.
 2. Click **Select Folder** or enter the folder path in the **Folder Path** field.
 3. Use **Include subfolders** to scan nested folders as well.
